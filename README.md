@@ -207,20 +207,32 @@ These don't map onto a native chat-api concept, so they travel inside `CUSTOM_CL
 (`src/utils/dial-client.ts`'s `fetchAppSettings`), which reads them into `AppSettings`
 (`src/types/dial-entities.ts`). See the `app-configuration` spec for what each key controls:
 
-| Key                      | Required | Description                                                                                                                                                                                                                                                    |
-| ------------------------ | :------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `allowedOrigin`          |    No    | Origin(s) allowed to send/receive `postMessage` events with the editor iframe: one origin, a comma-separated list, or a JSON array. Set to the exact `ai-dial-chat`/admin origins in production; `*` (or unset) accepts any origin — unsafe outside local dev. |
-| `dialAdminHost`          |    No    | Origin of the admin host this app is embedded in. Default target for editor lifecycle and legacy Admin handshakes.                                                                                                                                             |
-| `dialChatHost`           |    No    | Origin of the `ai-dial-chat` host. Used instead of `dialAdminHost` when the app detects it's embedded directly inside chat (`document.location.ancestorOrigins[0]` matches this value).                                                                        |
-| `codeInterpreterEnabled` |    No    | Boolean. Offers the Code interpreter setting (read as `isCodeInterpreterEnabled`); off when unset.                                                                                                                                                             |
-| `webFetchEnabled`        |    No    | Boolean. Offers the Web fetch setting (read as `isWebFetchEnabled`); off when unset.                                                                                                                                                                           |
-| `addAttachmentEnabled`   |    No    | Boolean. Offers the Add attachment setting (read as `isAddAttachmentEnabled`); off when unset.                                                                                                                                                                 |
+| Key                      | Required | Description                                                                                                                                                                               |
+| ------------------------ | :------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `allowedOrigin`          |   Yes    | Trusted HTTP(S) host origins for editor `postMessage` traffic: one origin, a comma-separated list, or a JSON array. Configure the exact chat/admin origins; see migration guidance below. |
+| `dialAdminHost`          |    No    | Origin of the admin host this app is embedded in. Default target for editor lifecycle and legacy Admin handshakes.                                                                        |
+| `dialChatHost`           |    No    | Origin of the `ai-dial-chat` host. Used instead of `dialAdminHost` when the app detects it's embedded directly inside chat (`document.location.ancestorOrigins[0]` matches this value).   |
+| `codeInterpreterEnabled` |    No    | Boolean. Offers the Code interpreter setting (read as `isCodeInterpreterEnabled`); off when unset.                                                                                        |
+| `webFetchEnabled`        |    No    | Boolean. Offers the Web fetch setting (read as `isWebFetchEnabled`); off when unset.                                                                                                      |
+| `addAttachmentEnabled`   |    No    | Boolean. Offers the Add attachment setting (read as `isAddAttachmentEnabled`); off when unset.                                                                                            |
 
 `allowedOrigin` is read as `allowedOrigins`. A flag set to anything but the boolean `true` (for
 example the string `"true"`) counts as off, as does every flag when the client-config request
 fails.
 
 Example: `CUSTOM_CLIENT_VARIABLES={"allowedOrigin":"https://chat.example.com,https://admin.example.com","dialAdminHost":"https://admin.example.com","codeInterpreterEnabled":true}`
+
+Before deploying this version, replace any unset or wildcard `allowedOrigin` with the exact trusted
+chat and admin origins, including scheme and any non-default port, then verify editor messaging from
+each host. Only HTTP(S) origins without credentials, paths (other than a trailing `/`), queries, or
+fragments are accepted. Equivalent origins are normalized and deduplicated. A `*` entry is ignored,
+including in a mixed list: `*,https://chat.example.com` allows only `https://chat.example.com`.
+
+If the setting is missing, empty, wildcard-only, contains no valid origins, or client configuration
+fails to load, no editor messages are accepted or sent. Rollback restores the previous behavior but
+also restores
+its wildcard-origin security vulnerability. The separately configured host handshake and lifecycle
+connection do not use this editor allowlist.
 
 The application (visualizer) name is not configured here: the host passes it per load as the
 `applicationName` query parameter of the entry URL (see the `host-integration` spec). One
@@ -272,8 +284,9 @@ window, after validating `event.origin` against `allowedOrigin` (see
 QuickApps pins `@epam/ai-dial-visualizer-connector@1.3.0-dev.163`, replacing
 `@epam/ai-dial-chat-visualizer-connector`. Its `AppsEditorClient` reports editor lifecycle
 to Chat; `ChatVisualizerConnector` from the same package retains the uppercase Admin
-handshake. Existing save payloads and multiple-origin/wildcard configuration are preserved;
-no host configuration or data migration is needed. See the normative
+handshake. Existing save payloads and explicit multiple-origin configuration are preserved.
+Deployments using wildcard or missing origin configuration must migrate as described in
+[Configuration](#configuration). See the normative
 [host-integration spec](openspec/specs/host-integration/spec.md) for the complete contract.
 
 For local debugging, run this in the **embedding parent page's** browser console,
