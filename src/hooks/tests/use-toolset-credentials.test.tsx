@@ -21,7 +21,9 @@ vi.mock('@/context/AppContext', () => ({
 }));
 vi.mock('@/context/DataContext', () => ({ useDataContext: () => dataContext }));
 vi.mock('@/utils/chat-api-client', () => ({ toolsetsApi }));
-vi.mock('@/utils/dial-client', () => ({ encodeDialPath: (id: string) => id }));
+vi.mock('@/utils/dial-client', () => ({
+  encodeDialPath: (id: string) => id.split('/').map(encodeURIComponent).join('/'),
+}));
 
 const OAUTH: DialToolset = {
   id: 'toolsets/public/figma',
@@ -42,6 +44,13 @@ const PRIVATE_API_KEY: DialToolset = {
     authenticationType: ToolsetAuthType.ApiKey,
     authStatus: ToolsetAuthStatus.SignedOut,
   },
+};
+
+const PRIVATE_API_KEY_WITH_SPACE: DialToolset = {
+  ...PRIVATE_API_KEY,
+  id: 'toolsets/user-bucket/test toolset',
+  reference: 'toolsets/user-bucket/test toolset',
+  name: 'test toolset',
 };
 
 let latest: UseToolsetCredentialsResult;
@@ -252,6 +261,23 @@ describe('useToolsetCredentials — API key through chat-api', () => {
     expect(dataContext.refreshToolsets).toHaveBeenCalled();
   });
 
+  it('encodes spaces in API-key toolset IDs when logging in', async () => {
+    toolsetsApi.loginToolset.mockResolvedValue({});
+    await render(PRIVATE_API_KEY_WITH_SPACE);
+
+    await act(async () => latest.onLogin({ apiKey: 'secret' }));
+
+    expect(toolsetsApi.loginToolset).toHaveBeenCalledWith({
+      toolsetName: 'toolsets/user-bucket/test%20toolset',
+      toolsetLoginBodyDto: {
+        url: 'toolsets/user-bucket/test%20toolset',
+        credentialsLevel: 'GLOBAL',
+        authenticationType: 'API_KEY',
+        apiKey: 'secret',
+      },
+    });
+  });
+
   it('deletes the key', async () => {
     toolsetsApi.logoutToolset.mockResolvedValue({});
     await render(PRIVATE_API_KEY);
@@ -262,6 +288,22 @@ describe('useToolsetCredentials — API key through chat-api', () => {
       toolsetName: PRIVATE_API_KEY.id,
       toolsetLogoutBodyDto: {
         url: PRIVATE_API_KEY.id,
+        credentialsLevel: 'GLOBAL',
+        authenticationType: 'API_KEY',
+      },
+    });
+  });
+
+  it('encodes spaces in API-key toolset IDs when logging out', async () => {
+    toolsetsApi.logoutToolset.mockResolvedValue({});
+    await render(PRIVATE_API_KEY_WITH_SPACE);
+
+    await act(async () => latest.onLogout());
+
+    expect(toolsetsApi.logoutToolset).toHaveBeenCalledWith({
+      toolsetName: 'toolsets/user-bucket/test%20toolset',
+      toolsetLogoutBodyDto: {
+        url: 'toolsets/user-bucket/test%20toolset',
         credentialsLevel: 'GLOBAL',
         authenticationType: 'API_KEY',
       },
