@@ -120,7 +120,7 @@ export const useToolsetCredentials = (toolset?: DialToolset): UseToolsetCredenti
         toolsetsApi.loginToolset({
           toolsetName: encodeDialPath(toolsetId),
           toolsetLoginBodyDto: {
-            url: toolsetId,
+            url: encodeDialPath(toolsetId),
             credentialsLevel: credentialsLevelFor(toolsetId),
             authenticationType: ToolsetLoginBodyDtoAuthenticationTypeEnum.ApiKey,
             apiKey,
@@ -143,7 +143,7 @@ export const useToolsetCredentials = (toolset?: DialToolset): UseToolsetCredenti
       toolsetsApi.logoutToolset({
         toolsetName: encodeDialPath(toolsetId),
         toolsetLogoutBodyDto: {
-          url: toolsetId,
+          url: encodeDialPath(toolsetId),
           credentialsLevel: credentialsLevelFor(toolsetId),
           authenticationType: ToolsetLogoutBodyDtoAuthenticationTypeEnum.ApiKey,
         },
