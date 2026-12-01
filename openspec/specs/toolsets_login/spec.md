@@ -177,7 +177,7 @@ When a login result also answers a waiting request from `useToolsetCredentials`,
 
 ### Requirement: API key sign-in through chat-api
 
-For a toolset that is not OAuth, `onLogin({ apiKey })` SHALL call `toolsetsApi.loginToolset` (`POST /api/v1/toolsets/{toolsetName}/login`) and `onLogout()` SHALL call `toolsetsApi.logoutToolset` (`POST /api/v1/toolsets/{toolsetName}/logout`) from `@epam/ai-dial-chat-api-client`, with `toolsetName` the id re-encoded per segment by `encodeDialPath` (the client then URL-encodes it as one path parameter). The body SHALL carry `url` set to the toolset id, `authenticationType: "API_KEY"`, and `credentialsLevel` `USER` for an id under `toolsets/public/` and `GLOBAL` otherwise; the login body SHALL also carry `apiKey`. No host message SHALL be posted.
+For a toolset that is not OAuth, `onLogin({ apiKey })` SHALL call `toolsetsApi.loginToolset` (`POST /api/v1/toolsets/{toolsetName}/login`) and `onLogout()` SHALL call `toolsetsApi.logoutToolset` (`POST /api/v1/toolsets/{toolsetName}/logout`) from `@epam/ai-dial-chat-api-client`, with `toolsetName` the id re-encoded per segment by `encodeDialPath` (the client then URL-encodes it as one path parameter). The body SHALL carry `url` set to the toolset id re-encoded per segment, `authenticationType: "API_KEY"`, and `credentialsLevel` `USER` for an id under `toolsets/public/` and `GLOBAL` otherwise; the login body SHALL also carry `apiKey`. No host message SHALL be posted.
 
 Example login request and response:
 
@@ -191,6 +191,8 @@ Content-Type: application/json
 ```json
 { "success": true }
 ```
+
+For a toolset ID containing a space, the request body uses its percent-encoded form, for example: `{ "url": "toolsets/user-bucket/test%20toolset", "credentialsLevel": "GLOBAL", "authenticationType": "API_KEY", "apiKey": "secret" }`.
 
 Example logout body: `{ "url": "toolsets/user-bucket/jira", "credentialsLevel": "GLOBAL", "authenticationType": "API_KEY" }`.
 
@@ -207,10 +209,22 @@ When the call resolves, the hook SHALL call `DataContext.refreshToolsets()` (`GE
 - **WHEN** `onLogin({ apiKey: "secret-key" })` is called for an API-key toolset under `toolsets/public/`
 - **THEN** the body's `credentialsLevel` SHALL be `USER`
 
+#### Scenario: Login encodes spaces in the body URL
+
+- **WHEN** `onLogin({ apiKey: "secret" })` is called for API-key toolset `toolsets/user-bucket/test toolset`
+- **THEN** `loginToolset` SHALL receive `toolsetName` `toolsets/user-bucket/test%20toolset`
+- **AND** `toolsetLoginBodyDto.url` SHALL be `toolsets/user-bucket/test%20toolset`
+
 #### Scenario: Key deleted
 
 - **WHEN** `onLogout()` is called for API-key toolset `toolsets/user-bucket/jira`
 - **THEN** `logoutToolset` SHALL be called with `toolsetLogoutBodyDto` `{ "url": "toolsets/user-bucket/jira", "credentialsLevel": "GLOBAL", "authenticationType": "API_KEY" }`
+
+#### Scenario: Logout encodes spaces in the body URL
+
+- **WHEN** `onLogout()` is called for API-key toolset `toolsets/user-bucket/test toolset`
+- **THEN** `logoutToolset` SHALL receive `toolsetName` `toolsets/user-bucket/test%20toolset`
+- **AND** `toolsetLogoutBodyDto.url` SHALL be `toolsets/user-bucket/test%20toolset`
 
 #### Scenario: Request fails
 
