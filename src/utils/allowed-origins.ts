@@ -1,5 +1,3 @@
-const WILDCARD_ORIGIN = '*';
-
 /**
  * Accepts `allowedOrigin` either as a string array or as a single string with
  * comma- and/or whitespace-separated origins. Trailing slashes are dropped so
@@ -12,16 +10,29 @@ export const parseAllowedOrigins = (value: unknown): string[] => {
 
   return raw
     .filter((origin): origin is string => typeof origin === 'string')
-    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .map((origin) => origin.trim())
+    .map((origin) => (/^https?:\/\/[^\s@/?#\\]+\/$/i.test(origin) ? origin.slice(0, -1) : origin))
     .filter(Boolean);
 };
 
-// No configured origins means "any origin" — the editor's long-standing default for local dev.
-const isWildcard = (allowedOrigins: string[]): boolean =>
-  !allowedOrigins.length || allowedOrigins.includes(WILDCARD_ORIGIN);
+// Reject paths before URL normalization so dot segments cannot turn a path into an origin.
+const getExplicitOrigins = (allowedOrigins: string[]): string[] => {
+  const origins = new Set<string>();
+  for (const entry of allowedOrigins) {
+    if (!/^https?:\/\/[^\s@/?#\\]+\/?$/i.test(entry)) continue;
+    try {
+      const url = new URL(entry);
+      if (url.username || url.password) continue;
+      origins.add(url.origin);
+    } catch {
+      // Invalid entries do not grant access.
+    }
+  }
+  return [...origins];
+};
 
 export const isOriginAllowed = (origin: string, allowedOrigins: string[] = []): boolean =>
-  isWildcard(allowedOrigins) || allowedOrigins.includes(origin);
+  getExplicitOrigins(allowedOrigins).includes(origin);
 
 /**
  * `postMessage` takes a single target origin, so with several allowed origins
@@ -30,11 +41,7 @@ export const isOriginAllowed = (origin: string, allowedOrigins: string[] = []): 
  * receives it.
  */
 export const postToHost = (message: unknown, allowedOrigins: string[] = []): void => {
-  if (isWildcard(allowedOrigins)) {
-    window.parent.postMessage(message, WILDCARD_ORIGIN);
-    return;
-  }
-  allowedOrigins.forEach((origin) => {
+  getExplicitOrigins(allowedOrigins).forEach((origin) => {
     try {
       window.parent.postMessage(message, origin);
     } catch (error) {
