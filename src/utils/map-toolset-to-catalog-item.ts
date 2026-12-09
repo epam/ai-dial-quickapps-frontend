@@ -50,10 +50,23 @@ export const mapToolsetCredentials = (
 
   const isPublic = isPublicToolsetId(toolset.id);
   const status = AUTH_STATUS_MAP[authSettings.authStatus ?? ToolsetAuthStatus.SignedOut];
+  // Both levels go to the catalog when known, so it can tell that a public
+  // toolset runs on organization credentials; otherwise only the applicable one.
+  const userStatus =
+    authSettings.userStatus == null ? undefined : AUTH_STATUS_MAP[authSettings.userStatus];
+  const globalStatus =
+    authSettings.globalStatus == null ? undefined : AUTH_STATUS_MAP[authSettings.globalStatus];
+  let levels: Pick<CatalogItemCredentials, 'userStatus' | 'globalStatus'> = {
+    userStatus,
+    globalStatus,
+  };
+  if (userStatus == null && globalStatus == null) {
+    levels = isPublic ? { userStatus: status } : { globalStatus: status };
+  }
   return {
     authenticationType: AUTH_TYPE_MAP[authSettings.authenticationType],
     isPublic,
-    ...(isPublic ? { userStatus: status } : { globalStatus: status }),
+    ...levels,
     apiKeyHeader: authSettings.apiKeyHeader,
   };
 };

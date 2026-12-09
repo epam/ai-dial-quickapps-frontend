@@ -40,7 +40,28 @@ describe('applyToolsetAuthResult', () => {
     expect(result.authSettings).toEqual({
       authenticationType: ToolsetAuthType.ApiKey,
       authStatus: ToolsetAuthStatus.SignedIn,
+      userStatus: ToolsetAuthStatus.SignedIn,
+      globalStatus: ToolsetAuthStatus.SignedOut,
       apiKeyHeader: 'X-Key',
+    });
+  });
+
+  it('keeps organization credentials when a personal login result omits them', () => {
+    const result = applyToolsetAuthResult(
+      toolset(PUBLIC_ID, {
+        authenticationType: ToolsetAuthType.OAuth,
+        authStatus: ToolsetAuthStatus.SignedOut,
+        userStatus: ToolsetAuthStatus.SignedOut,
+        globalStatus: ToolsetAuthStatus.SignedIn,
+      }),
+      { toolsetId: PUBLIC_ID, success: true },
+      ToolsetAuthStatus.SignedIn,
+    );
+
+    expect(result.authSettings).toMatchObject({
+      authStatus: ToolsetAuthStatus.SignedIn,
+      userStatus: ToolsetAuthStatus.SignedIn,
+      globalStatus: ToolsetAuthStatus.SignedIn,
     });
   });
 
@@ -94,6 +115,7 @@ describe('applyToolsetAuthResult', () => {
     expect(result.authSettings).toEqual({
       authenticationType: ToolsetAuthType.ApiKey,
       authStatus: ToolsetAuthStatus.SignedOut,
+      globalStatus: ToolsetAuthStatus.SignedOut,
       apiKeyHeader: 'X-Old',
     });
   });

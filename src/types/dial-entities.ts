@@ -32,7 +32,12 @@ export enum ToolsetAuthStatus {
 
 export interface ToolsetAuthSettings {
   authenticationType: ToolsetAuthType;
+  /** Status at the level that applies: the user's own for public toolsets, the workspace's for private ones. */
   authStatus?: ToolsetAuthStatus;
+  /** The user's personal credentials, when chat-api reported them. */
+  userStatus?: ToolsetAuthStatus;
+  /** The organization-wide credentials, when chat-api reported them. */
+  globalStatus?: ToolsetAuthStatus;
   apiKeyHeader?: string;
 }
 
