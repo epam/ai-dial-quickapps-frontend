@@ -116,13 +116,13 @@ describe('split and compose of the stored config', () => {
   });
 
   it('keeps other deployment parameters next to the temperature', () => {
-    const parameters = compose(load()).orchestrator.deployment.parameters;
+    const parameters = compose(load()).orchestrator.deployment?.parameters;
 
     expect(parameters).toEqual({ temperature: 0.2, top_p: 1, seed: 7 });
   });
 
   it('drops a stored temperature but keeps other parameters for a model that does not support it', () => {
-    const parameters = compose(load(), PLAIN_MODEL).orchestrator.deployment.parameters;
+    const parameters = compose(load(), PLAIN_MODEL).orchestrator.deployment?.parameters;
 
     expect(parameters).toEqual({ top_p: 1, seed: 7 });
   });
@@ -133,8 +133,8 @@ describe('split and compose of the stored config', () => {
     } as unknown as QuickApp2Config);
 
     expect(data.temperature).toBe(0.5);
-    expect(compose(data, PLAIN_MODEL).orchestrator.deployment.parameters).toEqual({ seed: 7 });
-    expect(compose(data).orchestrator.deployment.parameters).toEqual({
+    expect(compose(data, PLAIN_MODEL).orchestrator.deployment?.parameters).toEqual({ seed: 7 });
+    expect(compose(data).orchestrator.deployment?.parameters).toEqual({
       seed: 7,
       temperature: 0.5,
     });
@@ -159,11 +159,11 @@ describe('split and compose of the stored config', () => {
   it('uses the form temperature for a model that supports it', () => {
     const data = { ...load(), temperature: 0.9 };
 
-    expect(compose(data).orchestrator.deployment.parameters).toMatchObject({ temperature: 0.9 });
+    expect(compose(data).orchestrator.deployment?.parameters).toMatchObject({ temperature: 0.9 });
   });
 
   it('keeps the loaded parameters and the form temperature while the model is not loaded', () => {
-    const parameters = compose(load(), undefined).orchestrator.deployment.parameters;
+    const parameters = compose(load(), undefined).orchestrator.deployment?.parameters;
 
     expect(parameters).toEqual({ temperature: 0.2, top_p: 1, seed: 7 });
   });
@@ -202,7 +202,7 @@ describe('split and compose of the stored config', () => {
     };
     const { orchestrator } = compose(data);
 
-    expect(orchestrator.deployment.deployment_id).toBe('model-1');
+    expect(orchestrator.deployment?.deployment_id).toBe('model-1');
     expect(orchestrator.system_prompt.content).toBe('New');
   });
 

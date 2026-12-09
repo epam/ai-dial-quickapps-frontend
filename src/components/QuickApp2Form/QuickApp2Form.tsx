@@ -253,6 +253,15 @@ export const QuickApp2Form: FC<QuickApp2FormProps> = ({
     (mimeTypes: string[]) => setField('inputAttachmentTypes', mimeTypes),
     [setField],
   );
+  const handleModelChange = useCallback(
+    (value: string) => {
+      setValues({
+        model: value,
+        modelOptions: values.modelOptions.filter((id) => id !== value),
+      });
+    },
+    [setValues, values.modelOptions],
+  );
 
   const [editJsonDocument, setEditJsonDocument] = useState<string | null>(null);
   const language = i18n.resolvedLanguage ?? i18n.language;
@@ -348,7 +357,10 @@ export const QuickApp2Form: FC<QuickApp2FormProps> = ({
 
       <ModelConfigurationSection
         model={values.model}
-        onModelChange={(value) => setField('model', value)}
+        onModelChange={handleModelChange}
+        modelOptions={values.modelOptions}
+        onModelOptionsChange={(value) => setField('modelOptions', value)}
+        toolSupportingModelIds={toolSupportingModelIds}
         errors={errors}
         isProcessLargeFilesAvailable={isProcessLargeFilesAvailable}
         isCodeInterpreterEnabled={!!settings.isCodeInterpreterEnabled}

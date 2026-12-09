@@ -30,6 +30,7 @@ import {
   DialDeploymentToolsetName,
   DialDeploymentToolsetToolTypes,
   MCPToolset,
+  OrchestratorDeploymentEntry,
   QuickApp2Config,
   SkillRefType,
   SystemPromptType,
@@ -48,18 +49,33 @@ import type { QuickApp2Form } from '@/types/quick-app-form';
 // stored parameters are kept) and none is invented from the form default. While the model is not
 // loaded nothing can be said about support, so a stored temperature follows the form value and
 // nothing is added.
+//
+// `forceSync` is `true` for the default deployment entry, which has always unconditionally mirrored
+// the shared Temperature control. For an additional entry (`forceSync: false`) an explicit stored
+// `temperature` instead survives untouched - keyed only on whether the key is present, never on
+// comparing its value, since comparing values stops tracking the shared control the moment it moves.
 const getDeploymentParameters = (
   extraParameters: unknown,
   model: DialAIEntityModel | undefined,
   temperature: number,
+  forceSync: boolean,
 ): Record<string, unknown> | undefined => {
   const parameters = isPlainObject(extraParameters)
     ? (extraParameters as Record<string, unknown>)
     : {};
-  if (model && doesModelAllowTemperature(model)) return { ...parameters, temperature };
-  if (!model && 'temperature' in parameters) return { ...parameters, temperature };
-  const rest = model ? omit(parameters, 'temperature') : parameters;
-  return isEmpty(rest) ? undefined : rest;
+  const hasExplicitTemperature = 'temperature' in parameters;
+
+  if (model) {
+    if (!doesModelAllowTemperature(model)) {
+      const rest = omit(parameters, 'temperature');
+      return isEmpty(rest) ? undefined : rest;
+    }
+    if (!forceSync && hasExplicitTemperature) return parameters;
+    return { ...parameters, temperature };
+  }
+
+  if (forceSync && hasExplicitTemperature) return { ...parameters, temperature };
+  return isEmpty(parameters) ? undefined : parameters;
 };
 
 export const buildQuickApp2Config = ({
@@ -90,6 +106,11 @@ export const buildQuickApp2Config = ({
     conversation_starters?: object;
     features?: object;
   } & Record<string, unknown>;
+  const {
+    deployment: extraDeployment,
+    deployments: extraDeployments,
+    ...restOrchestrator
+  } = extraOrchestrator ?? {};
 
   const starters = data.starters
     .filter((s) => s.title.trim() || s.text.trim())
@@ -109,21 +130,55 @@ export const buildQuickApp2Config = ({
     : null;
   const model = allEntitiesMap[data.model];
   const supportsAttachments = !!(model?.inputAttachmentTypes as string[] | undefined)?.length;
-  const parameters = getDeploymentParameters(
-    extraOrchestrator?.deployment?.parameters,
-    model,
-    data.temperature,
-  );
+  const hasModelOptions = data.modelOptions.length > 0;
+
+  const findExtraDeployment = (deploymentId: string): OrchestratorDeploymentEntry | undefined =>
+    extraDeployments?.find((entry) => entry.deployment_id === deploymentId);
+
+  const buildDeploymentEntry = (deploymentId: string, isDefault: boolean): OrchestratorDeploymentEntry => {
+    const existingEntry =
+      findExtraDeployment(deploymentId) ?? (isDefault ? extraDeployment : undefined);
+    const entryParameters = getDeploymentParameters(
+      existingEntry?.parameters,
+      allEntitiesMap[deploymentId],
+      data.temperature,
+      isDefault,
+    );
+
+    return {
+      ...omit(existingEntry, ['parameters', 'deployment_id', 'default']),
+      deployment_id: deploymentId,
+      ...(isDefault && { default: true }),
+      ...(entryParameters && { parameters: entryParameters }),
+    };
+  };
+
+  const orchestratorDeployment = hasModelOptions
+    ? undefined
+    : (() => {
+        const parameters = getDeploymentParameters(
+          extraDeployment?.parameters,
+          model,
+          data.temperature,
+          true,
+        );
+        return {
+          ...omit(extraDeployment, 'parameters'),
+          deployment_id: data.model,
+          ...(parameters && { parameters: parameters as { temperature: number } }),
+        };
+      })();
+  const orchestratorDeployments = hasModelOptions
+    ? [buildDeploymentEntry(data.model, true), ...data.modelOptions.map((id) => buildDeploymentEntry(id, false))]
+    : undefined;
 
   return {
     ...extraRest,
     orchestrator: {
-      ...extraOrchestrator,
-      deployment: {
-        ...omit(extraOrchestrator?.deployment, 'parameters'),
-        deployment_id: data.model,
-        ...(parameters && { parameters: parameters as { temperature: number } }),
-      },
+      ...restOrchestrator,
+      ...(hasModelOptions
+        ? { deployments: orchestratorDeployments as QuickApp2Config['orchestrator']['deployments'] }
+        : { deployment: orchestratorDeployment as QuickApp2Config['orchestrator']['deployment'] }),
       system_prompt: {
         ...extraOrchestrator?.system_prompt,
         type: SystemPromptType.Custom,

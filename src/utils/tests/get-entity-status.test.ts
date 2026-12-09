@@ -13,6 +13,7 @@ import { EntityStatusSeverity } from '@/types/entity-status';
 import {
   getEntityStatus,
   getEntityStatusMessage,
+  getModelOptionStatus,
   getSkillStatus,
   type EntityStatus,
 } from '@/utils/get-entity-status';
@@ -128,6 +129,32 @@ describe('getSkillStatus', () => {
 
   it('reports nothing for a listed skill', () => {
     expect(getSkillStatus(skill, true)).toEqual(createStatus());
+  });
+});
+
+describe('getModelOptionStatus', () => {
+  const model = { id: 'model-1', features: { tools: true } } as unknown as Parameters<
+    typeof getModelOptionStatus
+  >[0];
+
+  it('reports a model that is not loaded as not found once the catalog has loaded', () => {
+    expect(getModelOptionStatus(undefined, true, true)).toEqual(
+      createStatus({ isNotFoundInCatalog: true, isError: true }),
+    );
+  });
+
+  it('reports a loaded model that is no longer tool-capable as not found', () => {
+    expect(getModelOptionStatus(model, true, false)).toEqual(
+      createStatus({ isNotFoundInCatalog: true, isError: true }),
+    );
+  });
+
+  it('reports nothing for a loaded, tool-capable model', () => {
+    expect(getModelOptionStatus(model, true, true)).toEqual(createStatus());
+  });
+
+  it('reports nothing before the catalog is ready, even for a missing model', () => {
+    expect(getModelOptionStatus(undefined, false, true)).toEqual(createStatus());
   });
 });
 

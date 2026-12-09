@@ -8,6 +8,7 @@ import {
   DialDeploymentSimpleTool,
   DialSkillRef,
   MCPToolset,
+  OrchestratorDeploymentEntry,
   QuickApp2Config,
   SkillRefType,
   ToolsetTypes,
@@ -82,6 +83,57 @@ export const resolveDefaultModelId = (
   return toolSupportingModelIds?.[0] ?? '';
 };
 
+interface ResolvedModelAndOptions {
+  model: string;
+  modelOptions: string[];
+  /** The resolved default entry's own `parameters`, whichever field it was read from. */
+  modelParameters?: Record<string, unknown>;
+}
+
+interface OrchestratorDeploymentsSource {
+  orchestrator?: {
+    deployment?: QuickApp2Config['orchestrator']['deployment'];
+    deployments?: OrchestratorDeploymentEntry[];
+  };
+}
+
+// With `deployments` present, the default-flagged entry (first entry when none or several are
+// flagged) is read as `model`; every other entry, in array order, is read as `modelOptions`.
+// Without it, falls back to today's single-`deployment` resolution with `modelOptions` empty.
+export const resolveModelAndOptions = (
+  appProperties: OrchestratorDeploymentsSource | undefined,
+  toolSupportingModelIds?: string[],
+  availableModelIds?: string[],
+  defaultModelId?: string,
+  schemaDefaultModelId?: string,
+): ResolvedModelAndOptions => {
+  const deployments = appProperties?.orchestrator?.deployments;
+  if (deployments && deployments.length > 0) {
+    const defaultIndex = deployments.findIndex((entry) => entry.default);
+    const resolvedDefaultIndex = defaultIndex === -1 ? 0 : defaultIndex;
+    const defaultEntry = deployments[resolvedDefaultIndex] as OrchestratorDeploymentEntry;
+    return {
+      model: defaultEntry.deployment_id,
+      modelOptions: deployments
+        .filter((_, index) => index !== resolvedDefaultIndex)
+        .map((entry) => entry.deployment_id),
+      modelParameters: defaultEntry.parameters,
+    };
+  }
+
+  return {
+    model: resolveDefaultModelId(
+      appProperties?.orchestrator?.deployment?.deployment_id,
+      toolSupportingModelIds,
+      availableModelIds,
+      defaultModelId,
+      schemaDefaultModelId,
+    ),
+    modelOptions: [],
+    modelParameters: appProperties?.orchestrator?.deployment?.parameters,
+  };
+};
+
 export const getQuickApp2FormData = (
   app?: {
     applicationProperties?: unknown;
@@ -95,8 +147,8 @@ export const getQuickApp2FormData = (
 ): QuickApp2Form => {
   const appProperties = app?.applicationProperties as QuickApp2Config | undefined;
   const inputAttachmentTypes = (app?.inputAttachmentTypes as string[] | undefined) ?? [];
-  const model = resolveDefaultModelId(
-    appProperties?.orchestrator?.deployment?.deployment_id,
+  const { model, modelOptions, modelParameters } = resolveModelAndOptions(
+    appProperties,
     toolSupportingModelIds,
     availableModelIds,
     defaultModelId,
@@ -125,9 +177,10 @@ export const getQuickApp2FormData = (
   return {
     documentRelativeUrl: (appProperties?.contexts ?? []).filter(isOwnedContext).map((c) => c.url),
     model,
+    modelOptions,
     instructions: appProperties?.orchestrator?.system_prompt?.content ?? '',
     temperature:
-      appProperties?.orchestrator?.deployment?.parameters?.temperature ??
+      (modelParameters?.temperature as number | undefined) ??
       schemaDefaults?.temperature ??
       DEFAULT_TEMPERATURE,
     addOns: getAddOnsFormValue(appProperties?.tool_sets),

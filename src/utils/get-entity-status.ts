@@ -3,6 +3,7 @@ import { AddOnResolution } from '@/types/add-on-kind';
 import { getAddOnResolution } from '@/utils/get-add-on-kind';
 import {
   ApplicationStatus,
+  type DialAIEntityModel,
   type DialSkill,
   ToolsetAuthStatus,
   ToolsetAuthType,
@@ -108,6 +109,18 @@ export const getSkillStatus = (
   isCatalogReady: boolean,
 ): EntityStatus => {
   const isNotFoundInCatalog = isCatalogReady && skill == null;
+  return { ...NO_STATUS, isNotFoundInCatalog, isError: isNotFoundInCatalog };
+};
+
+// An attached id that is no longer loaded, or whose loaded model is no longer tool-capable, is
+// unavailable once the catalog has loaded — non-blocking, like `getSkillStatus`, unlike the
+// Default model card's blocking validation.
+export const getModelOptionStatus = (
+  model: DialAIEntityModel | undefined,
+  isCatalogReady: boolean,
+  isToolSupporting: boolean,
+): EntityStatus => {
+  const isNotFoundInCatalog = isCatalogReady && (model == null || !isToolSupporting);
   return { ...NO_STATUS, isNotFoundInCatalog, isError: isNotFoundInCatalog };
 };
 
