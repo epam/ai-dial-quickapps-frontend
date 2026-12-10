@@ -322,3 +322,46 @@ describe('AddOnDetailsPopup — catalog header actions', () => {
     expect(buttonLabels()).not.toContain(ButtonsI18nKeys.LogIn);
   });
 });
+
+describe('AddOnDetailsPopup — organization credentials banner', () => {
+  const publicToolset = (credentials: Record<string, unknown>) =>
+    ({
+      ...listing,
+      type: CatalogEntityType.Toolset,
+      credentials: { authenticationType: 'OAUTH', isPublic: true, ...credentials },
+    }) as unknown as CatalogItem;
+
+  it('shows the banner when organization credentials are in use and the user is signed out', () => {
+    render({
+      entityType: CatalogEntityType.Toolset,
+      item: publicToolset({ userStatus: 'SIGNED_OUT', globalStatus: 'SIGNED_IN' }),
+    });
+
+    expect(dialog().textContent).toContain(CatalogI18nKeys.CredentialsOrgFallbackBannerOAuthTitle);
+    expect(dialog().textContent).toContain(
+      CatalogI18nKeys.CredentialsOrgFallbackBannerOAuthDescription,
+    );
+  });
+
+  it('shows no banner once the user is signed in personally', () => {
+    render({
+      entityType: CatalogEntityType.Toolset,
+      item: publicToolset({ userStatus: 'SIGNED_IN', globalStatus: 'SIGNED_IN' }),
+    });
+
+    expect(dialog().textContent).not.toContain(
+      CatalogI18nKeys.CredentialsOrgFallbackBannerOAuthTitle,
+    );
+  });
+
+  it('shows no banner without organization credentials', () => {
+    render({
+      entityType: CatalogEntityType.Toolset,
+      item: publicToolset({ userStatus: 'SIGNED_OUT', globalStatus: 'SIGNED_OUT' }),
+    });
+
+    expect(dialog().textContent).not.toContain(
+      CatalogI18nKeys.CredentialsOrgFallbackBannerOAuthTitle,
+    );
+  });
+});

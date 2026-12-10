@@ -2,6 +2,7 @@ import {
   AboutTab,
   ApiTab,
   type CatalogItem,
+  CredentialsBanner,
   DetailsHeader,
   ContentTab,
   LimitsTab,
@@ -9,7 +10,11 @@ import {
   PricingTab,
   ToolsTab,
 } from '@epam/ai-dial-catalog';
-import { CatalogDetailsTab, getCatalogDetailsTabs } from '@epam/ai-dial-catalog/mapping';
+import {
+  CatalogDetailsTab,
+  getCatalogDetailsTabs,
+  getCredentialsBannerState,
+} from '@epam/ai-dial-catalog/mapping';
 import { CatalogEntityType } from '@epam/ai-dial-chat-shared';
 import {
   ButtonAppearance,
@@ -146,6 +151,16 @@ export const AddOnDetailsPopup: FC<AddOnDetailsPopupProps> = ({
       isEditable: false,
     }),
     [item, name, entityType, version, iconUrl, folder],
+  );
+  // Mirrors the chat catalog's own banner below its details header: shown
+  // when the current user isn't signed in personally but organization-wide
+  // credentials keep the item usable meanwhile.
+  const credentialsBannerState = useMemo(
+    () =>
+      headerItem.credentials == null
+        ? undefined
+        : getCredentialsBannerState(headerItem.credentials),
+    [headerItem.credentials],
   );
   const contentFiles = useContentFileSelection(item);
   const { pickedFile } = contentFiles;
@@ -358,6 +373,15 @@ export const AddOnDetailsPopup: FC<AddOnDetailsPopupProps> = ({
             // The catalog starts an OAuth Log out only through this; it runs directly here.
             onRequestLogout={credentials && (() => void credentials.onLogout())}
           />
+          {credentialsBannerState != null && headerItem.credentials != null && (
+            <div className="px-6">
+              <CredentialsBanner
+                state={credentialsBannerState}
+                authenticationType={headerItem.credentials.authenticationType}
+                texts={labels.header}
+              />
+            </div>
+          )}
         </div>
       }
       headerClassName="items-start p-0 pe-4 pt-4 md:pe-6"
