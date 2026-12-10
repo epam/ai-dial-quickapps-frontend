@@ -154,6 +154,8 @@ const mapAuthSettings = (
     authenticationType:
       authSettings.authenticationType as ToolsetAuthSettings['authenticationType'],
     authStatus: authStatus as ToolsetAuthSettings['authStatus'],
+    userStatus: authSettings.userLevelAuthStatus as ToolsetAuthSettings['userStatus'],
+    globalStatus: authSettings.globalAuthStatus as ToolsetAuthSettings['globalStatus'],
     apiKeyHeader: authSettings.apiKeyHeader,
   };
 };

@@ -39,6 +39,18 @@ export const applyToolsetAuthResult = (
         toolset.authSettings?.authenticationType ??
         ToolsetAuthType.OAuth,
       authStatus: levelStatus ?? fallbackStatus,
+      // The other level is kept unless the host reported it, so organization
+      // credentials still show after a personal login or logout.
+      userStatus:
+        credentials?.userStatus ??
+        (credentialsLevel === ToolsetCredentialsLevel.User
+          ? fallbackStatus
+          : toolset.authSettings?.userStatus),
+      globalStatus:
+        credentials?.globalStatus ??
+        (credentialsLevel === ToolsetCredentialsLevel.Global
+          ? fallbackStatus
+          : toolset.authSettings?.globalStatus),
       apiKeyHeader: credentials?.apiKeyHeader ?? toolset.authSettings?.apiKeyHeader,
     },
   };
