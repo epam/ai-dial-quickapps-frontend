@@ -48,7 +48,7 @@ The Toolsets row of the Add-ons card SHALL list the attached toolsets in `addOns
 - the name: `getLocalizedText(name, language)`, falling back to the id's last segment without version;
 - the version as secondary text, only when one is known.
 
-**Logged-out badge.** When the toolset needs authentication (`authSettings.authenticationType` is not `NONE`) and `authSettings.authStatus` is not `SIGNED_IN`, the avatar SHALL carry the catalog `CredentialsBadge` from `@epam/ai-dial-catalog`, drawn by the row item from the toolset's credentials (`mapToolsetCredentials` in `src/utils/map-toolset-to-catalog-item.ts`). Its label SHALL be `CatalogI18nKeys.CredentialsBadgeLoggedOut` ("Authorize to use this toolset."). The avatar and badge are hidden from assistive technology; the logged-out state is announced through the status line.
+**Logged-out badge.** When the toolset needs authentication (`authSettings.authenticationType` is not `NONE`) and `authSettings.authStatus` is not `SIGNED_IN` and `authSettings.globalStatus` is not `SIGNED_IN` (organization credentials in use), the avatar SHALL carry the catalog `CredentialsBadge` from `@epam/ai-dial-catalog`, drawn by the row item from the toolset's credentials (`mapToolsetCredentials` in `src/utils/map-toolset-to-catalog-item.ts`). `mapToolsetCredentials` SHALL pass both `userStatus` and `globalStatus` to the catalog when chat-api reported them (only the applicable level otherwise), so the details popup shows the same state as the catalog card — for a public toolset signed in only at the organization level, the "using organization credentials" banner with the personal Log in option. Its label SHALL be `CatalogI18nKeys.CredentialsBadgeLoggedOut` ("Authorize to use this toolset."). The avatar and badge are hidden from assistive technology; the logged-out state is announced through the status line.
 
 **Status line.** Below the name, the item SHALL show the status text from `getEntityStatusMessage` (read-only wording) when the toolset is logged out or is not found in the catalog. `getEntityStatusMessage` SHALL return the text together with an `EntityStatusSeverity` (string enum in `src/types/entity-status.ts`: `Info = 'info'`, `Error = 'error'`):
 
@@ -128,7 +128,14 @@ The dialog's accessible name SHALL be the toolset name.
 - OAuth, signed out: **Log in** (`ButtonsI18nKeys.LogIn`); signed in: **Log out** (`ButtonsI18nKeys.LogOut`).
 - API key, no key: **API key** (`ToolsetSigninI18nKeys.ApiKeyLabel`); key on file: **Change API key** (`CatalogI18nKeys.CredentialsChangeApiKeyActionLabel`). Both open the catalog personal API-key popover to add or delete the key.
 
-The popup SHALL show no status banner and no sign-in error line: the logged-out state is the header's Log in action, as in the catalog.
+The popup SHALL show no sign-in error line: a failed login or logout leaves the header's Log in / Log out action as the only feedback, as in the catalog.
+
+**Organization credentials banner:** when `item.credentials` is present, the popup SHALL render the catalog `CredentialsBanner` from `@epam/ai-dial-catalog` below the header, in a `px-6` wrapper, exactly as the catalog's own details panel does — driven by `getCredentialsBannerState` from `@epam/ai-dial-catalog/mapping` applied to `item.credentials`. Since `mapToolsetCredentials` never sets `isManageableByAdmin`, the only state this app can reach is `UsingOrgCredentials`: a public toolset whose organization-wide credentials are signed in (`globalStatus: SIGNED_IN`) while the current user is not signed in personally (`userStatus` not `SIGNED_IN`). Its texts come from `useCatalogDetailsLabels`' `tabs.header`:
+
+- `orgFallbackBannerTitle`: `CatalogI18nKeys.CredentialsOrgFallbackBannerOAuthTitle` ("You are currently using organization credentials to access this toolset.") for OAuth, `CredentialsOrgFallbackBannerApiKeyTitle` ("You are currently using organization API key to access this toolset.") for API key.
+- `orgFallbackBannerDescription`: `CredentialsOrgFallbackBannerOAuthDescription` ("Login using personal account to have access to your data.") for OAuth, `CredentialsOrgFallbackBannerApiKeyDescription` ("Configure your personal API key to have access to your data.") for API key.
+
+In every other case (not public, not signed in anywhere, or already signed in personally) the popup SHALL show no status banner: the logged-out state is the header's Log in action, as in the catalog.
 
 **Tabs:** the catalog's details tabs and content, as defined by `catalog-entity-details`, for a catalog `CatalogItem` of type `Toolset`:
 
@@ -186,6 +193,16 @@ The popup SHALL be loaded with `React.lazy`, because it imports from `@epam/ai-d
 
 - **WHEN** an attached item shows no error status in the Toolsets row because it is an inline toolset
 - **THEN** its details popup SHALL NOT show the not-found message
+
+#### Scenario: Organization credentials banner
+
+- **WHEN** the popup opens for a public OAuth toolset whose details carry `credentials: { authenticationType: "OAUTH", isPublic: true, userStatus: "SIGNED_OUT", globalStatus: "SIGNED_IN" }`
+- **THEN** the popup SHALL show the "You are currently using organization credentials to access this toolset." banner below the header, alongside the still-available Log in action
+
+#### Scenario: No banner once signed in personally
+
+- **WHEN** the same toolset's `userStatus` becomes `SIGNED_IN`
+- **THEN** the banner SHALL NOT be shown
 
 ### Requirement: Toolset About and Overview tabs
 

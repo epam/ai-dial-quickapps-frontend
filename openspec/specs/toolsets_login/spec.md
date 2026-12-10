@@ -145,6 +145,7 @@ When a login result also answers a waiting request from `useToolsetCredentials`,
 
 - **Level:** `payload.credentialsLevel` when present; otherwise `USER` for an id under `toolsets/public/` and `GLOBAL` for any other id (`isPublicToolsetId`).
 - **`authStatus`:** `credentials.userStatus` at level `USER`, `credentials.globalStatus` at level `GLOBAL`; when that field or `credentials` is absent, `fallbackStatus`.
+- **`userStatus` / `globalStatus`:** each from `credentials.userStatus` / `credentials.globalStatus`; when absent, `fallbackStatus` for the field at the applied level and the toolset's current value for the other level, so organization credentials survive a personal login or logout.
 - **`authenticationType`:** `credentials.authenticationType`, else the toolset's current one, else `OAUTH`.
 - **`apiKeyHeader`:** `credentials.apiKeyHeader`, else the toolset's current one.
 
@@ -154,6 +155,11 @@ When a login result also answers a waiting request from `useToolsetCredentials`,
 
 - **WHEN** the result for `toolsets/public/figma` carries `credentials: { "authenticationType": "OAUTH", "userStatus": "SIGNED_IN", "globalStatus": "SIGNED_OUT" }`
 - **THEN** the toolset's `authStatus` SHALL be `SIGNED_IN`
+
+#### Scenario: Organization credentials survive a personal login
+
+- **WHEN** a public toolset has `userStatus` `SIGNED_OUT` and `globalStatus` `SIGNED_IN`, and a successful login result carries no `credentials`
+- **THEN** `userStatus` SHALL be `SIGNED_IN` and `globalStatus` SHALL stay `SIGNED_IN`
 
 #### Scenario: Private toolset reads the global level
 
