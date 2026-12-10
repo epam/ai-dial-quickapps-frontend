@@ -20,6 +20,7 @@ interface EntityStatusFields {
   authSettings?: {
     authenticationType?: ToolsetAuthType;
     authStatus?: ToolsetAuthStatus;
+    globalStatus?: ToolsetAuthStatus;
   };
 }
 
@@ -77,7 +78,8 @@ export const getEntityStatus = (
   const isLoggedOut =
     !!authSettings &&
     authSettings.authenticationType !== ToolsetAuthType.None &&
-    authSettings.authStatus !== ToolsetAuthStatus.SignedIn;
+    authSettings.authStatus !== ToolsetAuthStatus.SignedIn &&
+    authSettings.globalStatus !== ToolsetAuthStatus.SignedIn;
 
   const functionStatus = entity.functionStatus;
   const isDeploying = functionStatus === ApplicationStatus.Deploying;

@@ -56,6 +56,7 @@ const SIGNED_IN_FIGMA: DialToolset = {
   authSettings: {
     authenticationType: ToolsetAuthType.OAuth,
     authStatus: ToolsetAuthStatus.SignedIn,
+    userStatus: ToolsetAuthStatus.SignedIn,
   },
 };
 

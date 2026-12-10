@@ -1,5 +1,5 @@
 import type { AttachmentCanvasBodyLabels } from '@epam/ai-dial-attachment-canvas';
-import { CatalogDetailsTab } from '@epam/ai-dial-catalog';
+import { CatalogDetailsTab, ToolsetAuthenticationType } from '@epam/ai-dial-catalog';
 import { CatalogEntityType } from '@epam/ai-dial-chat-shared';
 import { useMemo } from 'react';
 
@@ -109,6 +109,14 @@ export const useCatalogDetailsLabels = (): CatalogDetailsLabels => {
             [CatalogEntityType.Agent]: t(ApplicationEditorI18nKeys.AgentsTypeLabel),
             [CatalogEntityType.Model]: t(ApplicationEditorI18nKeys.OrchestratorModel),
           },
+          orgFallbackBannerTitle: (authenticationType: ToolsetAuthenticationType) =>
+            authenticationType === ToolsetAuthenticationType.ApiKey
+              ? t(CatalogI18nKeys.CredentialsOrgFallbackBannerApiKeyTitle)
+              : t(CatalogI18nKeys.CredentialsOrgFallbackBannerOAuthTitle),
+          orgFallbackBannerDescription: (authenticationType: ToolsetAuthenticationType) =>
+            authenticationType === ToolsetAuthenticationType.ApiKey
+              ? t(CatalogI18nKeys.CredentialsOrgFallbackBannerApiKeyDescription)
+              : t(CatalogI18nKeys.CredentialsOrgFallbackBannerOAuthDescription),
         },
       },
       // Visualizer and cited-location labels are left out: a skill file has neither.

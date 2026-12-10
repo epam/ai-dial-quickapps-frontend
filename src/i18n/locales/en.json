@@ -83,7 +83,11 @@
         "deletingApiKeyStatusLabel": "Deleting",
         "apiKeyAddedLabel": "Added {{when}}",
         "apiKeyHeaderHint": "Enter your API key value for \"{{header}}\" header",
-        "apiKeyRequiredErrorMessage": "API key is required."
+        "apiKeyRequiredErrorMessage": "API key is required.",
+        "orgFallbackBannerOAuthTitle": "You are currently using organization credentials to access this toolset.",
+        "orgFallbackBannerOAuthDescription": "Login using personal account to have access to your data.",
+        "orgFallbackBannerApiKeyTitle": "You are currently using organization API key to access this toolset.",
+        "orgFallbackBannerApiKeyDescription": "Configure your personal API key to have access to your data."
       },
       "tabAbout": "About",
       "tabTools": "Tools",
