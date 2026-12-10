@@ -70,6 +70,22 @@ describe('getEntityStatus', () => {
     },
   );
 
+  it('is not logged out when organization credentials are signed in', () => {
+    const status = getEntityStatus(
+      {
+        authSettings: {
+          authenticationType: ToolsetAuthType.OAuth,
+          authStatus: ToolsetAuthStatus.SignedOut,
+          globalStatus: ToolsetAuthStatus.SignedIn,
+        },
+      },
+      undefined,
+      true,
+    );
+
+    expect(status.isLoggedOut).toBe(false);
+  });
+
   it.each([
     [undefined, false, false, false, false, false],
     [ApplicationStatus.Deployed, false, false, false, false, false],

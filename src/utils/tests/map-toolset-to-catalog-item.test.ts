@@ -94,6 +94,25 @@ describe('mapToolsetCredentials', () => {
     });
   });
 
+  it('passes both levels so the catalog can show organization credentials in use', () => {
+    expect(
+      mapToolsetCredentials(
+        makeToolset({
+          authSettings: {
+            authenticationType: ToolsetAuthType.OAuth,
+            authStatus: ToolsetAuthStatus.SignedOut,
+            userStatus: ToolsetAuthStatus.SignedOut,
+            globalStatus: ToolsetAuthStatus.SignedIn,
+          },
+        }),
+      ),
+    ).toMatchObject({
+      isPublic: true,
+      userStatus: CredentialStatus.SignedOut,
+      globalStatus: CredentialStatus.SignedIn,
+    });
+  });
+
   it('treats a missing status as signed out', () => {
     expect(
       mapToolsetCredentials(
