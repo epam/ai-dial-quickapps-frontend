@@ -36,10 +36,31 @@ describe('postEditorMessage', () => {
     );
   });
 
-  it.each([undefined, [], ['*'], [HOST, '*']])('preserves wildcard configuration %j', (origins) => {
+  it.each([undefined, [], ['*']])('does not send without explicit origins %j', (origins) => {
     const postMessage = vi.spyOn(window.parent, 'postMessage').mockImplementation(() => {});
     const message = { type: OutboundMessageType.DirtyState, payload: { isDirty: false } } as const;
     postEditorMessage(message, origins);
-    expect(postMessage).toHaveBeenCalledExactlyOnceWith(message, '*');
+    expect(postMessage).not.toHaveBeenCalled();
+  });
+
+  it('only sends save outcomes to explicit origins in a mixed list', () => {
+    const postMessage = vi.spyOn(window.parent, 'postMessage').mockImplementation(() => {});
+    const message = {
+      type: OutboundMessageType.SaveSuccess,
+      payload: { updatedApp: { id: 'app' } },
+      hasChanges: true,
+    } as const;
+    postEditorMessage(message, [HOST, '*']);
+    expect(postMessage).toHaveBeenCalledExactlyOnceWith(message, HOST);
+  });
+
+  it('does not send save outcomes when configuration is unavailable', () => {
+    const postMessage = vi.spyOn(window.parent, 'postMessage').mockImplementation(() => {});
+    postEditorMessage({
+      type: OutboundMessageType.SaveSuccess,
+      payload: { updatedApp: { id: 'app' } },
+      hasChanges: true,
+    });
+    expect(postMessage).not.toHaveBeenCalled();
   });
 });
