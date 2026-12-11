@@ -313,6 +313,12 @@ export enum ApplicationEditorI18nKeys {
   OrchestratorSearchPlaceholder = 'applicationEditor.orchestrator.searchPlaceholder',
   OrchestratorModelUnavailable = 'applicationEditor.orchestrator.modelUnavailable',
   OrchestratorModelToolsUnsupported = 'applicationEditor.orchestrator.modelToolsUnsupported',
+  OrchestratorModelOptionsDuplicate = 'applicationEditor.orchestrator.modelOptionsDuplicate',
+  OrchestratorModelOptions = 'applicationEditor.orchestrator.modelOptions',
+  OrchestratorModelOptionsDescription = 'applicationEditor.orchestrator.modelOptionsDescription',
+  OrchestratorModelOptionsRemove = 'applicationEditor.orchestrator.modelOptionsRemove',
+  OrchestratorModelOptionsAdd = 'applicationEditor.orchestrator.modelOptionsAdd',
+  OrchestratorModelOptionsSelectAll = 'applicationEditor.orchestrator.modelOptionsSelectAll',
 }
 
 export enum DialFileManagerI18nKeys {

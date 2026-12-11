@@ -46,10 +46,22 @@ const optionalObject = z.record(z.string(), z.unknown()).nullish();
 // Types only: enough for the mapping to the form not to throw on a malformed document.
 const EditJsonDocumentSchema = z.looseObject({
   orchestrator: z.looseObject({
-    deployment: z.looseObject({
-      deployment_id: z.string().min(1),
-      parameters: optionalObject,
-    }),
+    deployment: z
+      .looseObject({
+        deployment_id: z.string().min(1),
+        parameters: optionalObject,
+      })
+      .optional(),
+    deployments: z
+      .array(
+        z.looseObject({
+          deployment_id: z.string().min(1),
+          default: z.boolean().optional(),
+          display_name: z.string().optional(),
+          parameters: optionalObject,
+        }),
+      )
+      .optional(),
     system_prompt: z.looseObject({ content: z.string() }),
   }),
   contexts: optionalArray,

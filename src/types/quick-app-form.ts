@@ -27,6 +27,8 @@ export interface QuickApp2Form {
   temperature: number;
   documentRelativeUrl: string[];
   model: string;
+  /** Additional orchestrator deployment ids, disjoint from `model`. */
+  modelOptions: string[];
   addOns: AddOnEntry[];
   codeInterpreter: boolean;
   /** Form-only: drives the Attachments switch and is never sent to chat-api. */

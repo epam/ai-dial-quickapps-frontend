@@ -13,10 +13,14 @@ import EditJsonLink from '@/components/EditJson/EditJsonLink/EditJsonLink';
 import SettingsSection from '@/components/Settings/SettingsSection/SettingsSection';
 
 import { DefaultModelBlock } from '@/components/Orchestrator/DefaultModelBlock/DefaultModelBlock';
+import ModelOptionsSection from '@/components/Orchestrator/ModelOptionsSection/ModelOptionsSection';
 
 export interface ModelConfigurationSectionProps {
   model: string;
   onModelChange: (value: string) => void;
+  modelOptions: string[];
+  onModelOptionsChange: (value: string[]) => void;
+  toolSupportingModelIds?: string[];
   errors: QuickApp2FormErrors;
   isProcessLargeFilesAvailable: boolean;
   isCodeInterpreterEnabled: boolean;
@@ -36,6 +40,9 @@ export interface ModelConfigurationSectionProps {
 const ModelConfigurationSection: FC<ModelConfigurationSectionProps> = ({
   model,
   onModelChange,
+  modelOptions,
+  onModelOptionsChange,
+  toolSupportingModelIds,
   errors,
   isProcessLargeFilesAvailable,
   isCodeInterpreterEnabled,
@@ -55,9 +62,12 @@ const ModelConfigurationSection: FC<ModelConfigurationSectionProps> = ({
   const { modelsMap } = useDataContext();
 
   const isTemperatureAvailable = useMemo(() => {
-    const selectedModel = modelsMap[model];
-    return selectedModel ? doesModelAllowTemperature(selectedModel) : true;
-  }, [model, modelsMap]);
+    const allIds = [model, ...modelOptions];
+    return allIds.some((id) => {
+      const entityModel = modelsMap[id];
+      return !entityModel || doesModelAllowTemperature(entityModel);
+    });
+  }, [model, modelOptions, modelsMap]);
 
   return (
     <section
@@ -74,6 +84,13 @@ const ModelConfigurationSection: FC<ModelConfigurationSectionProps> = ({
           value={model}
           onChange={onModelChange}
           error={errors.model ? t(errors.model as ApplicationEditorI18nKeys) : undefined}
+        />
+
+        <ModelOptionsSection
+          model={model}
+          value={modelOptions}
+          toolSupportingModelIds={toolSupportingModelIds}
+          onChange={onModelOptionsChange}
         />
 
         <SettingsSection

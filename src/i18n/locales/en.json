@@ -307,7 +307,13 @@
       "catalogTitle": "Models catalog",
       "searchPlaceholder": "Search models…",
       "modelUnavailable": "Not available agent selected. Please, change the agent to proceed",
-      "modelToolsUnsupported": "Selected model does not support tools"
+      "modelToolsUnsupported": "Selected model does not support tools",
+      "modelOptionsDuplicate": "Model options must not repeat the default model or each other",
+      "modelOptions": "Model options",
+      "modelOptionsDescription": "Add other models this application can run on, besides the default model.",
+      "modelOptionsRemove": "Remove {{name}}",
+      "modelOptionsAdd": "Add models",
+      "modelOptionsSelectAll": "Select all models"
     },
     "instructions": {
       "label": "Instructions",

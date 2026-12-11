@@ -118,6 +118,18 @@ const ALL_OFF_APP: AppFixture = {
   },
 };
 
+const MODEL_OPTIONS_APP: AppFixture = {
+  applicationProperties: {
+    orchestrator: {
+      deployments: [
+        { deployment_id: 'model-2' },
+        { deployment_id: 'model-1', default: true, parameters: { temperature: 0.6 } },
+      ],
+      system_prompt: { type: 'custom', variables: {}, content: 'Multiple models' },
+    },
+  },
+};
+
 const SCENARIOS: Array<{ name: string; app?: AppFixture }> = [
   { name: 'a new app', app: undefined },
   {
@@ -126,6 +138,7 @@ const SCENARIOS: Array<{ name: string; app?: AppFixture }> = [
   },
   { name: 'an app with everything filled in', app: FULL_APP },
   { name: 'an app with every switch off', app: ALL_OFF_APP },
+  { name: 'an app with model options', app: MODEL_OPTIONS_APP },
   {
     name: 'an app with attachments only',
     app: {
@@ -180,12 +193,36 @@ const REPRESENTATION: Record<
 > = {
   instructions: (doc, values) =>
     expect(get(doc, 'orchestrator.system_prompt.content')).toBe(values.instructions),
-  model: (doc, values) =>
-    expect(get(doc, 'orchestrator.deployment.deployment_id')).toBe(values.model),
+  model: (doc, values) => {
+    const path =
+      values.modelOptions.length > 0
+        ? 'orchestrator.deployments[0].deployment_id'
+        : 'orchestrator.deployment.deployment_id';
+    expect(get(doc, path)).toBe(values.model);
+  },
+  // Additional orchestrator deployments, disjoint from `model`. Writes `orchestrator.deployments`
+  // (default entry first) instead of `orchestrator.deployment` once any are attached.
+  modelOptions: (doc, values) => {
+    if (values.modelOptions.length === 0) {
+      expect(doc.orchestrator).not.toHaveProperty('deployments');
+      return;
+    }
+    expect(doc.orchestrator).not.toHaveProperty('deployment');
+    const deployments = get(doc, 'orchestrator.deployments') as Array<{
+      deployment_id: string;
+      default?: boolean;
+    }>;
+    expect(deployments[0]).toMatchObject({ deployment_id: values.model, default: true });
+    expect(deployments.slice(1).map((entry) => entry.deployment_id)).toEqual(values.modelOptions);
+  },
   // Written only for a model that supports it. For any other model it is absent from the JSON,
   // even when one was stored; the form's default is never invented into the JSON.
   temperature: (doc, values) => {
-    const temperature = get(doc, 'orchestrator.deployment.parameters.temperature');
+    const path =
+      values.modelOptions.length > 0
+        ? 'orchestrator.deployments[0].parameters.temperature'
+        : 'orchestrator.deployment.parameters.temperature';
+    const temperature = get(doc, path);
     if (supportsTemperature(values)) expect(temperature).toBe(values.temperature);
     else expect(temperature).toBeUndefined();
   },
