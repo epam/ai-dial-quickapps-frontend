@@ -41,6 +41,8 @@ export const QuickApp2Schema = z
     temperature: z.number(),
     documentRelativeUrl: z.array(z.string()),
     model: z.string(),
+    /** Additional orchestrator deployment ids, disjoint from `model`. */
+    modelOptions: z.array(z.string()),
     addOns: z.array(AddOnSchema),
     codeInterpreter: z.boolean(),
     // Form-only: drives the Attachments switch and is never sent to chat-api.
@@ -102,6 +104,18 @@ export const QuickApp2Schema = z
         code: 'custom',
         path: ['model'],
         message: ApplicationEditorI18nKeys.OrchestratorModelToolsUnsupported,
+      });
+    }
+
+    // Only reachable via the JSON editor: the Add models picker and the default/options
+    // disjointness rule already keep the UI from producing either case.
+    const hasDuplicateOption = new Set(data.modelOptions).size !== data.modelOptions.length;
+    const optionEqualsModel = data.modelOptions.includes(data.model);
+    if (hasDuplicateOption || optionEqualsModel) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['modelOptions'],
+        message: ApplicationEditorI18nKeys.OrchestratorModelOptionsDuplicate,
       });
     }
   }) satisfies z.ZodType<QuickApp2Form>;

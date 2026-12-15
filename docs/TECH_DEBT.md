@@ -246,7 +246,11 @@ Update this matrix as each capability is explored, specified, tested, and checke
   (selected-model card and the Change action) and, from change `redesign-model-picker-catalog-list`, the
   model picker popup (catalog list, search, From filter, sort, Add/Cancel), and, from change
   `specify-configuration-controls-and-starters`, the Temperature and Process files controls (moved to
-  `application_advanced-settings` by change `move-model-controls-to-advanced-settings`).
+  `application_advanced-settings` by change `move-model-controls-to-advanced-settings`). Change
+  `add-orchestrator-model-options` adds the Model options block below Default model
+  (`ModelOptionsSection`/`ModelOptionsList`/`AddModelOptionsModal`, `modelOptions` form field) for reading,
+  writing and validating `orchestrator.deployments` (additional deployments beyond the default), including
+  shared-temperature propagation to applicable deployments and default/options disjointness.
 
 ### Context files (file manager)
 

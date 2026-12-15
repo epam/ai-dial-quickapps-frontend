@@ -22,6 +22,9 @@ vi.mock('@/components/Orchestrator/DefaultModelBlock/DefaultModelBlock', () => (
     </button>
   ),
 }));
+vi.mock('@/components/Orchestrator/ModelOptionsSection/ModelOptionsSection', () => ({
+  default: () => <div data-testid="model-options-section" />,
+}));
 vi.mock('@/components/Settings/SettingsSection/SettingsSection', () => ({
   default: ({
     isTemperatureAvailable,
@@ -52,14 +55,17 @@ vi.mock('@/components/Attachments/AttachmentsSection/AttachmentsSection', () => 
 
 interface TestFormProps {
   isProcessLargeFilesAvailable?: boolean;
+  modelOptions?: string[];
 }
 
 const onEditJsonClick = vi.fn();
 
-const TestForm = ({ isProcessLargeFilesAvailable = true }: TestFormProps) => (
+const TestForm = ({ isProcessLargeFilesAvailable = true, modelOptions = [] }: TestFormProps) => (
   <ModelConfigurationSection
     model="model-id"
     onModelChange={vi.fn()}
+    modelOptions={modelOptions}
+    onModelOptionsChange={vi.fn()}
     errors={{}}
     isProcessLargeFilesAvailable={isProcessLargeFilesAvailable}
     isCodeInterpreterEnabled={false}
@@ -94,7 +100,7 @@ beforeEach(() => {
 });
 
 describe('ModelConfigurationSection', () => {
-  it('renders the Default model, then Settings, then Attachments', () => {
+  it('renders the Default model, then Model options, then Settings, then Attachments', () => {
     dom.render(<TestForm />);
 
     expect(dom.container.textContent).toContain(ApplicationEditorI18nKeys.Configuration);
@@ -102,7 +108,9 @@ describe('ModelConfigurationSection', () => {
       dom.container.querySelector('section[aria-labelledby="model-configuration-heading"]')
         ?.className,
     ).toContain('px-8');
-    expect(getSettings().previousElementSibling?.textContent).toBe('Model picker');
+    const modelOptionsSection = dom.container.querySelector('[data-testid="model-options-section"]');
+    expect(modelOptionsSection?.previousElementSibling?.textContent).toBe('Model picker');
+    expect(getSettings().previousElementSibling).toBe(modelOptionsSection);
     const attachments = dom.container.querySelector('[data-testid="attachments-section"]');
     expect(attachments?.previousElementSibling).toBe(getSettings());
     expect(attachments?.getAttribute('data-value')).toBe('application/pdf');
@@ -138,6 +146,22 @@ describe('ModelConfigurationSection', () => {
     dom.render(<TestForm />);
 
     expect(getSettings().getAttribute('data-temperature')).toBe('true');
+  });
+
+  it('keeps temperature available when only an additional model supports it', () => {
+    modelsMap = { 'model-id': { allowTemperature: false }, 'model-opt': {} };
+
+    dom.render(<TestForm modelOptions={['model-opt']} />);
+
+    expect(getSettings().getAttribute('data-temperature')).toBe('true');
+  });
+
+  it('disables temperature when neither the default model nor any additional model supports it', () => {
+    modelsMap = { 'model-id': { allowTemperature: false }, 'model-opt': { allowTemperature: false } };
+
+    dom.render(<TestForm modelOptions={['model-opt']} />);
+
+    expect(getSettings().getAttribute('data-temperature')).toBe('false');
   });
 
   it.each([true, false])('passes process-files availability (%s) to Settings', (isAvailable) => {
