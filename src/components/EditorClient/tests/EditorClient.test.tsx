@@ -182,6 +182,19 @@ describe('EditorClient settings', () => {
     expect(mocks.fetchAppSettings).not.toHaveBeenCalled();
     expect(mocks.formSettings).toBe(SETTINGS);
   });
+
+  it('renders but rejects host commands and sends no save outcome when settings are unavailable', async () => {
+    window.history.replaceState(null, '', `/?id=${encodeURIComponent(APP_ID)}`);
+    await act(async () => dom.root.render(<EditorClient settings={{}} />));
+    await flush();
+
+    expect(getForm()).not.toBeNull();
+    await sendHostMessage({ type: InboundMessageType.TriggerSave });
+    expect(triggerSaveDetails).toEqual([]);
+    await saveFromForm(false);
+    expect(mocks.saveDialApp).toHaveBeenCalled();
+    expect(postMessage).not.toHaveBeenCalled();
+  });
 });
 
 describe('EditorClient application load outcomes', () => {

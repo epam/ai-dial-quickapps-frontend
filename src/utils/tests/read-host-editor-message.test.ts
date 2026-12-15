@@ -137,13 +137,14 @@ describe('readHostEditorMessage', () => {
     ).toEqual({ type: AppsEditorMessages.TriggerSave, general: { name: 'App' } });
   });
 
-  it('retains multiple-origin and wildcard policies for parent messages', () => {
+  it('accepts only explicitly configured parent origins', () => {
     const data = { type: 'RESET' };
     expect(readHostEditorMessage(messageEvent(data, ADMIN), [HOST, ADMIN])).toEqual(data);
     expect(readHostEditorMessage(messageEvent(data, ADMIN), [HOST])).toBeNull();
     for (const origins of [undefined, [], ['*'], [HOST, '*']]) {
-      expect(readHostEditorMessage(messageEvent(data, ADMIN), origins)).toEqual(data);
+      expect(readHostEditorMessage(messageEvent(data, ADMIN), origins)).toBeNull();
     }
+    expect(readHostEditorMessage(messageEvent(data, HOST), [HOST, '*'])).toEqual(data);
   });
 
   it('rejects non-parent senders even with an allowed origin or wildcard', () => {

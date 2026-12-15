@@ -22,14 +22,11 @@ describe('requestApplicationCredentials', () => {
     ]);
   });
 
-  it('retains the wildcard target when allowed origins are omitted', () => {
+  it('does not send when allowed origins are omitted', () => {
     const postMessage = vi.spyOn(window.parent, 'postMessage').mockImplementation(() => {});
 
     requestApplicationCredentials(APP_ID);
 
-    expect(postMessage).toHaveBeenCalledExactlyOnceWith(
-      { type: 'REQUEST_APPLICATION_CREDENTIALS', appId: APP_ID },
-      '*',
-    );
+    expect(postMessage).not.toHaveBeenCalled();
   });
 });
