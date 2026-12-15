@@ -1,4 +1,9 @@
-import { CredentialStatus, ToolsetAuthenticationType } from '@epam/ai-dial-catalog/mapping';
+import {
+  CredentialStatus,
+  CredentialsBadgeState,
+  getCredentialsBadgeState,
+  ToolsetAuthenticationType,
+} from '@epam/ai-dial-catalog/mapping';
 import { CatalogEntityType } from '@epam/ai-dial-chat-shared';
 import { describe, expect, it } from 'vitest';
 
@@ -6,6 +11,7 @@ import { DialEntityType } from '@/types/dial-entities';
 import { type DialToolset, ToolsetAuthStatus, ToolsetAuthType } from '@/types/dial-entities';
 import { ResourceScope } from '@/types/resource-scope';
 import {
+  mapToolsetBadgeCredentials,
   mapToolsetCredentials,
   mapToolsetToCatalogItem,
 } from '@/utils/map-toolset-to-catalog-item';
@@ -128,5 +134,44 @@ describe('mapToolsetCredentials', () => {
         makeToolset({ authSettings: { authenticationType: ToolsetAuthType.None } }),
       ),
     ).toBeUndefined();
+  });
+});
+
+describe('mapToolsetBadgeCredentials', () => {
+  it('ignores a USER-level sign-in for a private toolset whose GLOBAL level is signed out', () => {
+    const toolset = makeToolset({
+      id: 'toolsets/private-bucket/sm-github-copilot__1.0.0',
+      authSettings: {
+        authenticationType: ToolsetAuthType.OAuth,
+        authStatus: ToolsetAuthStatus.SignedOut,
+        userStatus: ToolsetAuthStatus.SignedIn,
+        globalStatus: ToolsetAuthStatus.SignedOut,
+      },
+    });
+
+    expect(mapToolsetBadgeCredentials(toolset)).toMatchObject({
+      isPublic: false,
+      globalStatus: CredentialStatus.SignedOut,
+    });
+    expect(mapToolsetBadgeCredentials(toolset)).toMatchObject({
+      userStatus: undefined,
+      globalStatus: CredentialStatus.SignedOut,
+    });
+    expect(getCredentialsBadgeState(mapToolsetBadgeCredentials(toolset)!)).toBe(
+      CredentialsBadgeState.LoggedOut,
+    );
+  });
+
+  it('keeps the public USER and GLOBAL statuses so organization credentials suppress the badge', () => {
+    const toolset = makeToolset({
+      authSettings: {
+        authenticationType: ToolsetAuthType.OAuth,
+        authStatus: ToolsetAuthStatus.SignedOut,
+        userStatus: ToolsetAuthStatus.SignedOut,
+        globalStatus: ToolsetAuthStatus.SignedIn,
+      },
+    });
+
+    expect(getCredentialsBadgeState(mapToolsetBadgeCredentials(toolset)!)).toBeUndefined();
   });
 });

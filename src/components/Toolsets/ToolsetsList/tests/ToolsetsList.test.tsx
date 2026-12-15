@@ -22,11 +22,27 @@ const FIGMA = makeToolset('toolsets/public/figma', 'Figma', {
 const JIRA = makeToolset('toolsets/public/jira', 'Jira', {
   authSettings: { authenticationType: ToolsetAuthType.None },
 });
+const PRIVATE_COPILOT = makeToolset(
+  'toolsets/private-bucket/sm-github-copilot__1.0.0',
+  'GitHub Copilot',
+  {
+    authSettings: {
+      authenticationType: ToolsetAuthType.OAuth,
+      authStatus: ToolsetAuthStatus.SignedOut,
+      userStatus: ToolsetAuthStatus.SignedIn,
+      globalStatus: ToolsetAuthStatus.SignedOut,
+    },
+  },
+);
 
 const data = vi.hoisted(() => ({ status: 'ready' as LoadStatus }));
 
 vi.mock('@/hooks/use-add-on-entity-map', () => ({
-  useAddOnEntityMap: () => ({ [FIGMA.id]: FIGMA, [JIRA.id]: JIRA }),
+  useAddOnEntityMap: () => ({
+    [FIGMA.id]: FIGMA,
+    [JIRA.id]: JIRA,
+    [PRIVATE_COPILOT.id]: PRIVATE_COPILOT,
+  }),
 }));
 vi.mock('@/context/DataContext', () => ({
   useDataContext: () => ({ status: data.status }),
@@ -134,6 +150,16 @@ describe('ToolsetsList', () => {
     const badges = dom.container.querySelectorAll('[role="img"][aria-label]');
     expect(badges).toHaveLength(1);
     expect(badges[0].closest('li')?.textContent).toContain('Figma');
+    expect(badges[0].getAttribute('aria-label')).toBe(CatalogI18nKeys.CredentialsBadgeLoggedOut);
+    expect(dom.container.textContent).toContain(ApplicationEditorI18nKeys.AddOnsLoggedOutToolset);
+  });
+
+  it('shows the badge for a private toolset signed in only at the irrelevant USER level', async () => {
+    await render([PRIVATE_COPILOT.id]);
+
+    const badges = dom.container.querySelectorAll('[role="img"][aria-label]');
+    expect(badges).toHaveLength(1);
+    expect(badges[0].closest('li')?.textContent).toContain('GitHub Copilot');
     expect(badges[0].getAttribute('aria-label')).toBe(CatalogI18nKeys.CredentialsBadgeLoggedOut);
     expect(dom.container.textContent).toContain(ApplicationEditorI18nKeys.AddOnsLoggedOutToolset);
   });
