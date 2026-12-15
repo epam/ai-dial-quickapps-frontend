@@ -9,7 +9,7 @@ import type { DialToolset } from '@/types/dial-entities';
 import { LoadStatus } from '@/types/load-status';
 import { getAddOnDisplay } from '@/utils/get-add-on-display';
 import { getEntityStatus, getEntityStatusMessage } from '@/utils/get-entity-status';
-import { mapToolsetCredentials } from '@/utils/map-toolset-to-catalog-item';
+import { mapToolsetBadgeCredentials } from '@/utils/map-toolset-to-catalog-item';
 import { renderEntityStatus } from '@/utils/render-entity-status';
 
 // The popup renders Markdown and catalog pieces, so it loads on first open.
@@ -67,7 +67,7 @@ const ToolsetsList: FC<ToolsetsListProps> = ({ ids, allIds, inlineConfigs, onCha
                 iconUrl={iconUrl}
                 description={renderEntityStatus(statusMessage)}
                 // An unknown toolset has no auth settings, so it gets no badge.
-                credentials={toolset && mapToolsetCredentials(toolset)}
+                credentials={toolset && mapToolsetBadgeCredentials(toolset)}
                 labels={{
                   remove: t(ApplicationEditorI18nKeys.AddOnsRemove, { name }),
                   credentialsBadge: t(CatalogI18nKeys.CredentialsBadgeLoggedOut),

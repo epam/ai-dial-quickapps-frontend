@@ -34,10 +34,7 @@ const AUTH_STATUS_MAP: Record<ToolsetAuthStatus, CredentialStatus> = {
 };
 
 /**
- * A toolset's sign-in state in the catalog's shape, which draws the logged-out
- * badge. `authSettings.authStatus` is already the level that applies — the
- * user's own for public toolsets, the workspace's for private ones (see
- * `mapAuthSettings` in dial-client.ts) — so it fills only that level. A missing
+ * Maps the complete credential state for catalog cards and details. A missing
  * status reads as signed out. Undefined when no authentication is needed.
  */
 export const mapToolsetCredentials = (
@@ -69,6 +66,30 @@ export const mapToolsetCredentials = (
     ...levels,
     apiKeyHeader: authSettings.apiKeyHeader,
   };
+};
+
+/**
+ * Maps only the levels that determine whether an attached-row badge is needed.
+ * The catalog badge treats a sign-in at either supplied level as sufficient;
+ * for private toolsets, a stale USER-level sign-in must not hide the badge
+ * because their active level is GLOBAL. Public toolsets retain both levels so
+ * organization credentials still suppress the badge when they are in use.
+ */
+export const mapToolsetBadgeCredentials = (
+  toolset: Pick<DialToolset, 'id' | 'authSettings'>,
+): CatalogItemCredentials | undefined => {
+  const credentials = mapToolsetCredentials(toolset);
+  if (credentials == null) {
+    return credentials;
+  }
+
+  const activeStatus =
+    AUTH_STATUS_MAP[toolset.authSettings?.authStatus ?? ToolsetAuthStatus.SignedOut];
+  if (credentials.isPublic) {
+    return { ...credentials, userStatus: activeStatus };
+  }
+
+  return { ...credentials, userStatus: undefined, globalStatus: activeStatus };
 };
 
 /**

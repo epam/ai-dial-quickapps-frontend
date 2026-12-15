@@ -48,7 +48,7 @@ The Toolsets row of the Add-ons card SHALL list the attached toolsets in `addOns
 - the name: `getLocalizedText(name, language)`, falling back to the id's last segment without version;
 - the version as secondary text, only when one is known.
 
-**Logged-out badge.** When the toolset needs authentication (`authSettings.authenticationType` is not `NONE`) and `authSettings.authStatus` is not `SIGNED_IN` and `authSettings.globalStatus` is not `SIGNED_IN` (organization credentials in use), the avatar SHALL carry the catalog `CredentialsBadge` from `@epam/ai-dial-catalog`, drawn by the row item from the toolset's credentials (`mapToolsetCredentials` in `src/utils/map-toolset-to-catalog-item.ts`). `mapToolsetCredentials` SHALL pass both `userStatus` and `globalStatus` to the catalog when chat-api reported them (only the applicable level otherwise), so the details popup shows the same state as the catalog card — for a public toolset signed in only at the organization level, the "using organization credentials" banner with the personal Log in option. Its label SHALL be `CatalogI18nKeys.CredentialsBadgeLoggedOut` ("Authorize to use this toolset."). The avatar and badge are hidden from assistive technology; the logged-out state is announced through the status line.
+**Logged-out badge.** When the toolset needs authentication (`authSettings.authenticationType` is not `NONE`) and its applicable credentials are signed out, the avatar SHALL carry the catalog `CredentialsBadge` from `@epam/ai-dial-catalog`, drawn by the row item from `mapToolsetBadgeCredentials` in `src/utils/map-toolset-to-catalog-item.ts`. Public toolsets use USER credentials, with GLOBAL credentials also considered so signed-in organization credentials suppress the badge. Private toolsets use GLOBAL credentials; a USER-level sign-in SHALL NOT suppress the badge. The row mapper SHALL therefore omit `userStatus` for private toolsets, because the catalog badge hides itself when any supplied level is signed in. The full `mapToolsetCredentials` mapping SHALL continue to pass both `userStatus` and `globalStatus` to catalog cards and details when chat-api reported them, so a public toolset signed in only at the organization level can show the "using organization credentials" banner with the personal Log in option. Its label SHALL be `CatalogI18nKeys.CredentialsBadgeLoggedOut` ("Authorize to use this toolset."). The avatar and badge are hidden from assistive technology; the logged-out state is announced through the status line.
 
 **Status line.** Below the name, the item SHALL show the status text from `getEntityStatusMessage` (read-only wording) when the toolset is logged out or is not found in the catalog. `getEntityStatusMessage` SHALL return the text together with an `EntityStatusSeverity` (string enum in `src/types/entity-status.ts`: `Info = 'info'`, `Error = 'error'`):
 
@@ -84,6 +84,11 @@ The status line SHALL keep its `id` and stay the details button's `aria-describe
 
 - **WHEN** an attached OAuth toolset is in `toolsetsMap` with `authStatus` other than `SIGNED_IN`
 - **THEN** its status line SHALL read `ApplicationEditorI18nKeys.AddOnsLoggedOutToolset` ("Logged out toolset.") with class `text-secondary`, and SHALL NOT have class `text-error`
+
+#### Scenario: Private USER sign-in does not hide the GLOBAL logged-out badge
+
+- **WHEN** an attached private OAuth toolset has `authSettings.authStatus: SIGNED_OUT`, `globalStatus: SIGNED_OUT` and `userStatus: SIGNED_IN`
+- **THEN** its row SHALL show both the logged-out badge and the "Logged out toolset." status line, because private toolsets authenticate at GLOBAL level
 
 #### Scenario: No unavailable status before the catalog has loaded
 
