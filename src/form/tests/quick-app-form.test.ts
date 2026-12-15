@@ -7,6 +7,7 @@ import {
   getAddOnsFormValue,
   getQuickApp2FormData,
   resolveDefaultModelId,
+  resolveModelAndOptions,
 } from '@/form/quick-app-form-data';
 import { buildQuickApp2Config, getQuickApp2Toolsets } from '@/form/build-quick-app-config';
 import { AddOnSchemaKeys, type QuickApp2Form } from '@/types/quick-app-form';
@@ -17,6 +18,7 @@ const createForm = (overrides: Partial<QuickApp2Form> = {}): QuickApp2Form => ({
   temperature: 1,
   documentRelativeUrl: [],
   model: 'model-1',
+  modelOptions: [],
   addOns: [],
   codeInterpreter: false,
   attachmentsEnabled: false,
@@ -91,6 +93,48 @@ describe('QuickApp2Schema', () => {
         ]),
       );
     }
+  });
+
+  it('rejects model options that contain the same id twice', () => {
+    const result = QuickApp2Schema.safeParse(createForm({ modelOptions: ['model-2', 'model-2'] }));
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            path: ['modelOptions'],
+            message: ApplicationEditorI18nKeys.OrchestratorModelOptionsDuplicate,
+          }),
+        ]),
+      );
+    }
+  });
+
+  it('rejects model options that contain the default model id', () => {
+    const result = QuickApp2Schema.safeParse(
+      createForm({ model: 'model-1', modelOptions: ['model-2', 'model-1'] }),
+    );
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            path: ['modelOptions'],
+            message: ApplicationEditorI18nKeys.OrchestratorModelOptionsDuplicate,
+          }),
+        ]),
+      );
+    }
+  });
+
+  it('accepts disjoint model options', () => {
+    const result = QuickApp2Schema.safeParse(
+      createForm({ model: 'model-1', modelOptions: ['model-2', 'model-3'] }),
+    );
+
+    expect(result.success).toBe(true);
   });
 
   it('accepts an empty attachment count as an optional value', () => {
@@ -227,6 +271,72 @@ describe('resolveDefaultModelId', () => {
     expect(
       resolveDefaultModelId(undefined, ['model-2'], ['model-2', 'model-4'], 'model-2', 'model-4'),
     ).toBe('model-2');
+  });
+});
+
+describe('resolveModelAndOptions', () => {
+  it('reads the default-flagged entry as the model and the rest as model options', () => {
+    const appProperties = {
+      orchestrator: {
+        deployments: [
+          { deployment_id: 'model-a' },
+          { deployment_id: 'model-b', default: true },
+          { deployment_id: 'model-c' },
+        ],
+      },
+    };
+
+    expect(resolveModelAndOptions(appProperties)).toMatchObject({
+      model: 'model-b',
+      modelOptions: ['model-a', 'model-c'],
+    });
+  });
+
+  it('reads the first entry as the model when none is flagged default', () => {
+    const appProperties = {
+      orchestrator: {
+        deployments: [{ deployment_id: 'model-a' }, { deployment_id: 'model-b' }],
+      },
+    };
+
+    expect(resolveModelAndOptions(appProperties)).toMatchObject({
+      model: 'model-a',
+      modelOptions: ['model-b'],
+    });
+  });
+
+  it('reads the first flagged entry as the model when more than one is flagged default', () => {
+    const appProperties = {
+      orchestrator: {
+        deployments: [
+          { deployment_id: 'model-a', default: true },
+          { deployment_id: 'model-b', default: true },
+          { deployment_id: 'model-c' },
+        ],
+      },
+    };
+
+    expect(resolveModelAndOptions(appProperties)).toMatchObject({
+      model: 'model-a',
+      modelOptions: ['model-b', 'model-c'],
+    });
+  });
+
+  it('leaves model options empty for a legacy manifest with only `deployment`', () => {
+    const appProperties = {
+      orchestrator: { deployment: { deployment_id: 'model-1' } },
+    };
+
+    expect(
+      resolveModelAndOptions(appProperties, ['model-1'], ['model-1'], undefined, undefined),
+    ).toMatchObject({ model: 'model-1', modelOptions: [] });
+  });
+
+  it('falls back to resolveDefaultModelId when there is no stored manifest at all', () => {
+    expect(resolveModelAndOptions(undefined, ['model-1'], ['model-1'])).toMatchObject({
+      model: 'model-1',
+      modelOptions: [],
+    });
   });
 });
 
@@ -418,6 +528,27 @@ describe('getQuickApp2FormData', () => {
     expect(data.attachmentsEnabled).toBe(false);
     expect(data.inputAttachmentTypes).toEqual([]);
   });
+
+  it('reads model options and the default entry temperature from `orchestrator.deployments`', () => {
+    const data = getQuickApp2FormData(
+      {
+        applicationProperties: {
+          orchestrator: {
+            deployments: [
+              { deployment_id: 'model-a' },
+              { deployment_id: 'model-b', default: true, parameters: { temperature: 0.9 } },
+            ],
+          },
+        },
+      },
+      ['model-a', 'model-b'],
+      ['model-a', 'model-b'],
+    );
+
+    expect(data.model).toBe('model-b');
+    expect(data.modelOptions).toEqual(['model-a']);
+    expect(data.temperature).toBe(0.9);
+  });
 });
 
 type EntitiesMap = Parameters<typeof buildQuickApp2Config>[0]['allEntitiesMap'];
@@ -486,6 +617,120 @@ describe('orchestrator temperature and process files', () => {
     expect(
       buildConfig({ processLargeFiles: false }, {}, extraConfig).orchestrator?.attachment_strategy,
     ).toEqual({ type: 'lazy_on_demand' });
+  });
+});
+
+describe('model options (orchestrator.deployments)', () => {
+  const entities = {
+    'model-a': { id: 'model-a', features: { temperature: true } },
+    'model-b': { id: 'model-b', features: {} },
+    'model-c': { id: 'model-c', features: { temperature: true } },
+  } as unknown as EntitiesMap;
+
+  const build = (overrides: Partial<QuickApp2Form> = {}, extraConfig?: Record<string, unknown>) =>
+    buildQuickApp2Config({
+      data: createForm({
+        model: 'model-c',
+        modelOptions: ['model-a', 'model-b'],
+        ...overrides,
+        extraConfig,
+      }),
+      allEntitiesMap: entities,
+      language: 'en',
+    });
+
+  it('writes orchestrator.deployment and no deployments key when there are no additional models', () => {
+    const config = buildConfig({ model: 'model-1' });
+
+    expect(config.orchestrator.deployment).toMatchObject({ deployment_id: 'model-1' });
+    expect(config.orchestrator).not.toHaveProperty('deployments');
+  });
+
+  it('writes orchestrator.deployments with the default entry first and no deployment key for one or more additional models', () => {
+    const config = build({ temperature: 0.6 });
+
+    expect(config.orchestrator).not.toHaveProperty('deployment');
+    expect(config.orchestrator.deployments).toEqual([
+      { deployment_id: 'model-c', default: true, parameters: { temperature: 0.6 } },
+      { deployment_id: 'model-a', parameters: { temperature: 0.6 } },
+      { deployment_id: 'model-b' },
+    ]);
+  });
+
+  it('preserves a hand-authored display_name across an unrelated save', () => {
+    const extraConfig = {
+      orchestrator: {
+        deployments: [
+          { deployment_id: 'model-c', default: true, display_name: 'Main' },
+          { deployment_id: 'model-a', display_name: 'Fast' },
+        ],
+      },
+    };
+
+    const config = build({ instructions: 'Updated' }, extraConfig);
+
+    expect(config.orchestrator.deployments?.[0]).toMatchObject({ display_name: 'Main' });
+    expect(config.orchestrator.deployments?.[1]).toMatchObject({ display_name: 'Fast' });
+  });
+});
+
+describe('shared temperature propagation for model options', () => {
+  const build = (
+    modelOptionEntities: Record<string, unknown>,
+    extraDeployments: unknown[],
+    overrides: Partial<QuickApp2Form> = {},
+  ) =>
+    buildQuickApp2Config({
+      data: createForm({
+        model: 'model-default',
+        modelOptions: ['model-opt'],
+        temperature: 0.8,
+        extraConfig: { orchestrator: { deployments: extraDeployments } },
+        ...overrides,
+      }),
+      allEntitiesMap: {
+        'model-default': { id: 'model-default', features: { temperature: true } },
+        ...modelOptionEntities,
+      } as unknown as EntitiesMap,
+      language: 'en',
+    });
+
+  it("keeps an additional entry's prior explicit temperature when its model supports temperature", () => {
+    const config = build(
+      { 'model-opt': { id: 'model-opt', features: { temperature: true } } },
+      [{ deployment_id: 'model-opt', parameters: { temperature: 0.1 } }],
+    );
+
+    expect(config.orchestrator.deployments?.[1].parameters).toEqual({ temperature: 0.1 });
+  });
+
+  it('syncs the shared temperature onto an additional entry with no prior explicit value', () => {
+    const config = build(
+      { 'model-opt': { id: 'model-opt', features: { temperature: true } } },
+      [{ deployment_id: 'model-opt' }],
+    );
+
+    expect(config.orchestrator.deployments?.[1].parameters).toEqual({ temperature: 0.8 });
+  });
+
+  it('drops temperature for an additional entry whose model does not support it, even if explicitly loaded', () => {
+    const config = build({ 'model-opt': { id: 'model-opt', features: {} } }, [
+      { deployment_id: 'model-opt', parameters: { temperature: 0.1 } },
+    ]);
+
+    expect(config.orchestrator.deployments?.[1]).not.toHaveProperty('parameters');
+  });
+
+  it('leaves an additional entry exactly as loaded while its model is not loaded yet', () => {
+    const config = build({}, [{ deployment_id: 'model-opt', parameters: { temperature: 0.1 } }]);
+
+    expect(config.orchestrator.deployments?.[1].parameters).toEqual({ temperature: 0.1 });
+  });
+
+  it('never adds a temperature to an unloaded additional entry that had none', () => {
+    const config = build({}, [{ deployment_id: 'model-opt' }]);
+
+    expect(config.orchestrator.deployments?.[1]).not.toHaveProperty('parameters');
   });
 });
 

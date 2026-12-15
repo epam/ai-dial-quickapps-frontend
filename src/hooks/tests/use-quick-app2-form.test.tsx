@@ -18,6 +18,7 @@ const createValues = (overrides: Partial<QuickApp2FormValues> = {}): QuickApp2Fo
   temperature: 1,
   documentRelativeUrl: [],
   model: 'model-1',
+  modelOptions: [],
   addOns: [],
   codeInterpreter: false,
   attachmentsEnabled: false,

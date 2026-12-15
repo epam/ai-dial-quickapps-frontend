@@ -100,6 +100,8 @@ vi.mock('@/components/Orchestrator/ModelConfigurationSection/ModelConfigurationS
   const ModelTestField = ({
     model,
     onModelChange,
+    modelOptions,
+    onModelOptionsChange,
     advancedSettings,
     onAdvancedSettingsSave,
     isAttachmentsEnabled,
@@ -112,6 +114,8 @@ vi.mock('@/components/Orchestrator/ModelConfigurationSection/ModelConfigurationS
     onEditJsonClick: () => void;
     model: string;
     onModelChange: (value: string) => void;
+    modelOptions: string[];
+    onModelOptionsChange: (value: string[]) => void;
     advancedSettings: AdvancedSettingsValues;
     onAdvancedSettingsSave: (values: AdvancedSettingsValues) => void;
     isAttachmentsEnabled: boolean;
@@ -125,6 +129,10 @@ vi.mock('@/components/Orchestrator/ModelConfigurationSection/ModelConfigurationS
         Open Edit JSON
       </button>
       <output data-testid="model-value">{model}</output>
+      <output data-testid="model-options-value">{modelOptions.join('|')}</output>
+      <button type="button" onClick={() => onModelOptionsChange(['model-2'])}>
+        Add model-2 as option
+      </button>
       <output data-testid="attachments-enabled">{String(isAttachmentsEnabled)}</output>
       <output data-testid="attachment-value">{inputAttachmentTypes.join('|')}</output>
       <output data-testid="max-value">{String(advancedSettings.maxInputAttachments ?? '')}</output>
@@ -769,6 +777,33 @@ describe('QuickApp2Form observable behavior', () => {
 
     expect(getMaxValue()).toBe('10');
     expect(onDirtyChange).not.toHaveBeenCalledWith(true);
+  });
+
+  it('removes a model option that becomes the new default model', async () => {
+    const model2 = { ...testContext.model, id: 'model-2', reference: 'model-2' };
+    testContext.dataContext = {
+      ...testContext.dataContext,
+      models: [testContext.model, model2],
+      modelsMap: { [testContext.model.id]: testContext.model, [model2.id]: model2 },
+    };
+    const { onSave } = renderForm();
+
+    click(getButton('Add model-2 as option'));
+    expect(dom.container.querySelector('[data-testid="model-options-value"]')?.textContent).toBe(
+      'model-2',
+    );
+
+    await dispatchInput(
+      dom.container.querySelector('[aria-label="Model"]') as HTMLInputElement,
+      'model-2',
+    );
+
+    expect(dom.container.querySelector('[data-testid="model-options-value"]')?.textContent).toBe(
+      '',
+    );
+
+    await submitForm();
+    expect(onSave.mock.calls[0][0]).toMatchObject({ model: 'model-2', modelOptions: [] });
   });
 
   it('resolves the model and reports ready when model data arrives asynchronously', () => {

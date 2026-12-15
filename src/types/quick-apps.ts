@@ -118,14 +118,26 @@ export interface DialSkillRef {
   url: string;
 }
 
+// `display_name` and parameter keys other than `temperature` are opaque to this app: it never
+// offers UI to author them, only preserves whatever a hand-authored manifest already carries.
+export interface OrchestratorDeploymentEntry {
+  deployment_id: string;
+  default?: boolean;
+  display_name?: string;
+  parameters?: Record<string, unknown>;
+}
+
 export interface QuickApp2Config {
   orchestrator: {
-    deployment: {
+    // Omitted once `deployments` is written instead; never both are present at once.
+    deployment?: {
       deployment_id: string;
       parameters?: {
         temperature: number;
       };
     };
+    // Written instead of `deployment` once an author has attached additional models; never both.
+    deployments?: OrchestratorDeploymentEntry[];
     system_prompt: {
       type: SystemPromptType.Custom;
       variables: object;

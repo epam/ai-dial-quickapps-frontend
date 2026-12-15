@@ -187,10 +187,11 @@ as that client's redirect URI.
 
 ### Content Security Policy
 
-| Variable                  | Required | Default       | Description                                                                                                                                                             |
-| ------------------------- | :------: | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CSP_MODE`                |    No    | `report-only` | Set to `enforce` only after confirming `report-only` produces no violation reports for this deployment — see [Content Security Policy](#content-security-policy) below. |
-| `ALLOWED_CONNECT_ORIGINS` |    No    | none          | Additional origins the page may `fetch`/`XHR` to, beyond its own. Leave empty — this app only ever calls its own origin.                                                |
+| Variable                     | Required | Default       | Description                                                                                                                                                             |
+| ---------------------------- | :------: | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CSP_MODE`                   |    No    | `report-only` | Set to `enforce` only after confirming `report-only` produces no violation reports for this deployment — see [Content Security Policy](#content-security-policy) below. |
+| `ALLOWED_CONNECT_ORIGINS`    |    No    | none          | Additional origins the page may `fetch`/`XHR` to, beyond its own. Leave empty — this app only ever calls its own origin.                                                |
+| `CSP_ALLOW_STYLE_ATTRIBUTES` |    No    | `false`       | **Set to `true` whenever `CSP_MODE=enforce`.** This is a chat-api variable, not QuickApps-specific, but QuickApps needs it: the Edit JSON editor (Monaco) sets an inline `style="..."` attribute on every line, which can't carry a nonce, so under `enforce` those lines render unstyled unless this is on. No effect under `report-only`. |
 
 ### Default model
 
@@ -274,6 +275,11 @@ The same placeholder goes on a `<meta property="csp-nonce">` tag, which the ag-g
 ui-kit reads (via the `dial-trusted-style-nonce` build plugin) to put the nonce on the `<style>` tags
 it injects. An image built before that plugin shows blocked ag-grid styles under `enforce`: rebuild
 and redeploy it.
+
+Separately, Monaco sets an inline `style="..."` attribute on every editor line, which — unlike a
+`<style>` tag — can't carry a nonce. Set chat-api's `CSP_ALLOW_STYLE_ATTRIBUTES=true` alongside
+`CSP_MODE=enforce` or the Edit JSON editor renders unstyled; see the
+[Content Security Policy](#content-security-policy) variable table above.
 
 ## postMessage protocol
 
